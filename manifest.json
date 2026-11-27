@@ -1,0 +1,13 @@
+{
+  "name": "ভাই-ব্রাদার্স সঞ্চয় তহবিল",
+  "short_name": "ভাই-ব্রাদার্স",
+  "description": "সঞ্চয় করি, ভবিষ্যৎ গড়ি",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b2a6b",
+  "theme_color": "#1b2a6b",
+  "icons": [
+    { "src": "Logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
