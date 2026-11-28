@@ -15,9 +15,9 @@
   --line:#e4e8f0;--card:#ffffff;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:"Hind Siliguri",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
-header{position:relative;overflow:hidden;text-align:center;color:#fff;padding:26px 16px 22px;background:url("cover.jpg") center/cover no-repeat}
-header::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,28,74,.82),rgba(27,42,107,.93));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+body{margin:0;font-family:"Hind Siliguri",system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;background:linear-gradient(180deg,#eef2f8 0%,#e3e9f4 100%);min-height:100vh}
+header{position:relative;overflow:hidden;text-align:center;color:#fff;padding:26px 16px 30px;background:url("cover.jpg") center/cover no-repeat;background-color:var(--navy)}
+header::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,28,74,.70),rgba(27,42,107,.85))}
 header > *{position:relative;z-index:1}
 header img{height:96px;width:96px;border-radius:50%;background:#fff;object-fit:cover;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 header h1{margin:10px 0 4px;font-size:24px;font-weight:700;letter-spacing:.2px}
@@ -57,10 +57,15 @@ form.grid .full{grid-column:span 2}
 .note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
 .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:15px;font-weight:600;color:var(--navy)}
 .topbar button{padding:8px 14px}
-.login{max-width:360px;margin:34px auto;text-align:center;padding:22px}
-.login input{width:100%;margin:7px 0}
-.login button{width:100%;margin-top:8px;padding:11px}
+.intro{max-width:600px;margin:22px auto 0;text-align:center;color:var(--muted);font-size:14px;padding:0 10px}
+.intro .badge{display:inline-block;background:#fff;border:1px solid var(--line);color:var(--navy);font-weight:600;padding:6px 14px;border-radius:999px;font-size:13px;margin:4px 4px 0;box-shadow:0 1px 4px rgba(20,30,60,.06)}
+.login{max-width:380px;margin:22px auto 30px;text-align:center;padding:26px 22px;background:#fff;border-radius:18px;box-shadow:0 12px 30px rgba(20,30,60,.12);border-top:5px solid var(--yellow)}
+.login h2{font-size:20px;margin-bottom:6px}
+.login .sub{font-size:13px;color:var(--muted);margin:0 0 16px}
+.login input{width:100%;margin:7px 0;border-radius:12px;padding:11px 12px}
+.login button{width:100%;margin-top:8px;padding:12px;font-size:15px;border-radius:12px;box-shadow:0 4px 10px rgba(27,42,107,.18)}
 #err{color:var(--red);font-weight:600;min-height:18px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:18px 12px 26px}
 </style>
 </head>
 <body>
@@ -70,6 +75,7 @@ form.grid .full{grid-column:span 2}
   <p>সঞ্চয় করি, ভবিষ্যৎ গড়ি • শুরু: সেপ্টেম্বর ২০২৬</p>
 </header>
 <main id="app">লোড হচ্ছে...</main>
+<footer>© ভাই-ব্রাদার্স সঞ্চয় তহবিল • ২০২৬</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -216,14 +222,22 @@ function setMemberMode(){ mode = "member"; render(); }
 function logout(){ auth.signOut(); mode = null; render(); }
 
 function loginView(){
-  return `<div class="card login">
-    <h2>লগইন</h2>
-    <input id="uid" type="text" value="bhai-brothers" readonly placeholder="ইউজার আইডি">
-    <input id="pw" type="password" placeholder="পাসওয়ার্ড">
-    <button onclick="loginTreasurer()">কোষাধ্যক্ষ হিসেবে লগইন</button>
-    <button class="green" onclick="setMemberMode()">সদস্য হিসেবে দেখুন</button>
-    <p class="note" id="err"></p>
-  </div>`;
+  return `
+    <div class="intro">
+      <p>এটি আমাদের পাঁচ বন্ধুর নিজস্ব সঞ্চয় তহবিলের হিসাব। মাসিক চাঁদা, বিনিয়োগ ও খরচ এখানে স্বচ্ছভাবে দেখা যায়।</p>
+      <span class="badge">স্বচ্ছ হিসাব</span>
+      <span class="badge">মাসিক চাঁদা</span>
+      <span class="badge">গরু ও ছাগল খামার</span>
+    </div>
+    <div class="card login">
+      <h2>লগইন</h2>
+      <p class="sub">সদস্যদের হিসাব দেখতে নিচের বাটনে চাপুন</p>
+      <input id="uid" type="text" value="bhai-brothers" readonly placeholder="ইউজার আইডি">
+      <input id="pw" type="password" placeholder="পাসওয়ার্ড">
+      <button onclick="loginTreasurer()">কোষাধ্যক্ষ হিসেবে লগইন</button>
+      <button class="green" onclick="setMemberMode()">সদস্য হিসেবে দেখুন</button>
+      <p class="note" id="err"></p>
+    </div>`;
 }
 
 function dashboard(){
