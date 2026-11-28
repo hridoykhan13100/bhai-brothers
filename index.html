@@ -12,16 +12,20 @@
   --line:#e4e8f0;--card:#ffffff;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:"Noto Sans Bengali","Kalpurush","Nirmala UI",system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;background:var(--bg);min-height:100vh}
-header{position:relative;overflow:hidden;text-align:center;color:#fff;padding:28px 16px 64px;background:var(--navy)}
-.hbg{position:absolute;inset:-8px;background:url("cover.jpg") center 30%/cover no-repeat;filter:blur(2px);transform:scale(1.02)}
-header::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,28,74,.35),rgba(27,42,107,.5))}
-header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
+body{margin:0;font-family:"Noto Sans Bengali","Kalpurush","Nirmala UI",system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.6;background:var(--bg);min-height:100vh}
+header{position:relative;text-align:center;color:#fff;padding:30px 16px 90px;background:var(--navy);overflow:hidden}
+.hbg{position:absolute;inset:0;background:url("cover.jpg") center 25%/cover no-repeat;filter:blur(1px);transform:scale(1.03)}
+header::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,28,74,.20),rgba(27,42,107,.35))}
+header::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-1px;height:70px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
 header > *{position:relative;z-index:1}
 header img{height:96px;width:96px;border-radius:50%;background:#fff;object-fit:cover;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-header h1{margin:10px 0 4px;font-size:24px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.35)}
-header p{margin:0;color:var(--yellow);font-size:14px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.4)}
-main{padding:0 14px 14px;max-width:960px;margin:-18px auto 0;position:relative;z-index:2}
+header h1{margin:12px 0 6px;font-size:24px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+header p{margin:0;color:var(--yellow);font-size:14px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+main{padding:0 14px 14px;max-width:960px;margin:-30px auto 0;position:relative;z-index:2}
+.intro{max-width:620px;margin:0 auto 22px;text-align:center;color:var(--muted);font-size:14.5px;padding:0 6px}
+.intro p{margin:0 0 12px}
+.intro .badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.intro .badge{display:inline-block;background:#fff;border:1px solid var(--line);color:var(--navy);font-weight:600;padding:6px 14px;border-radius:999px;font-size:13px;box-shadow:0 2px 6px rgba(20,30,60,.06)}
 .card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(20,30,60,.08);margin-bottom:16px;border:1px solid var(--line);position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--navy),var(--green-l))}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -61,9 +65,7 @@ form.grid .full{grid-column:span 2}
 .note{font-size:12.5px;color:var(--muted);margin:12px 0 0}
 .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:15px;font-weight:600;color:var(--navy)}
 .topbar button{padding:8px 14px}
-.intro{max-width:600px;margin:0 auto 18px;text-align:center;color:var(--muted);font-size:14px;padding:0 10px}
-.intro .badge{display:inline-block;background:#fff;border:1px solid var(--line);color:var(--navy);font-weight:600;padding:6px 14px;border-radius:999px;font-size:13px;margin:4px 4px 0;box-shadow:0 2px 6px rgba(20,30,60,.06)}
-.login{max-width:380px;margin:0 auto 30px;text-align:center;padding:26px 22px;border-top:5px solid var(--yellow)}
+.login{max-width:400px;margin:0 auto 24px;text-align:center;padding:26px 22px;border-top:5px solid var(--yellow)}
 .login::before{display:none}
 .login h2{font-size:20px;margin-bottom:6px;padding-left:0}
 .login .sub{font-size:13px;color:var(--muted);margin:0 0 16px}
@@ -134,12 +136,10 @@ const SEED_ENTRIES = [
   {date:"2026-11-13", type:"expense", pool:"general", category:"ছাগলের খাবার", desc:"১০কেজি ভুসি", amount:600}
 ];
 
-/* স্ক্রিপ্ট লোড হওয়ার পর (defer) অ্যাপ চালু হবে */
 document.addEventListener("DOMContentLoaded", () => {
   firebase.initializeApp(FIREBASE_CONFIG);
   const auth = firebase.auth();
   const db = firebase.firestore();
-  // অফলাইন ক্যাশ: আগের ডেটা সাথে সাথে দেখাবে
   db.enablePersistence().catch(() => {});
 
   let mode = null;
@@ -238,10 +238,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function loginView(){
     return `
       <div class="intro">
-        <p>এটি আমাদের পাঁচ বন্ধুর নিজস্ব সঞ্চয় তহবিলের হিসাব। মাসিক চাঁদা, বিনিয়োগ ও খরচ এখানে স্বচ্ছভাবে দেখা যায়।</p>
-        <span class="badge">স্বচ্ছ হিসাব</span>
-        <span class="badge">মাসিক চাঁদা</span>
-        <span class="badge">গরু ও ছাগল খামার</span>
+        <p>এটি আমাদের পাঁচ বন্ধুর নিজস্ব সঞ্চয় তহবিলের স্বচ্ছ হিসাব। মাসিক চাঁদা, বিনিয়োগ ও খরচ এখানে এক জায়গায় দেখা যায়।</p>
+        <div class="badges">
+          <span class="badge">স্বচ্ছ হিসাব</span>
+          <span class="badge">মাসিক চাঁদা</span>
+          <span class="badge">ভবিষ্যৎ পরিকল্পনা</span>
+        </div>
       </div>
       <div class="card login">
         <h2>লগইন</h2>
