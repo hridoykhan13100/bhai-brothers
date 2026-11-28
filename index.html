@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ভাই-ব্রাদার্স সঞ্চয় তহবিল</title>
 <link rel="manifest" href="manifest.json">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --navy:#1b2a6b;--navy-d:#121c4a;--green:#1f8a3a;--green-l:#2fb35a;
@@ -15,7 +12,7 @@
   --line:#e4e8f0;--card:#ffffff;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:"Hind Siliguri",system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;background:var(--bg);min-height:100vh}
+body{margin:0;font-family:"Noto Sans Bengali","Kalpurush","Nirmala UI",system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;background:var(--bg);min-height:100vh}
 header{position:relative;overflow:hidden;text-align:center;color:#fff;padding:28px 16px 64px;background:url("cover.jpg") center 30%/cover no-repeat;background-color:var(--navy)}
 header::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,28,74,.45),rgba(27,42,107,.60))}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
@@ -27,10 +24,9 @@ main{padding:0 14px 14px;max-width:960px;margin:-18px auto 0;position:relative;z
 .card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(20,30,60,.08);margin-bottom:16px;border:1px solid var(--line);position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--navy),var(--green-l))}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.stat{border-top:none}
-.stat::before{background:var(--navy)}
 .stat .label{font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
 .stat .val{font-size:21px;font-weight:700;color:var(--navy)}
+.stat::before{background:var(--navy)}
 .stat.full{grid-column:span 2}
 .stat.ok::before{background:var(--green)}
 .stat.ok .val{color:var(--green)}
@@ -66,6 +62,56 @@ form.grid .full{grid-column:span 2}
 .topbar button{padding:8px 14px}
 .intro{max-width:600px;margin:0 auto 18px;text-align:center;color:var(--muted);font-size:14px;padding:0 10px}
 .intro .badge{display:inline-block;background:#fff;border:1px solid var(--line);color:var(--navy);font-weight:600;padding:6px 14px;border-radius:999px;font-size:13px;margin:4px 4px 0;box-shadow:0 2px 6px rgba(20,30,60,.06)}
-.login{max-width:380px;margin:0 auto 30px;text-align:center;padding:26px 22px}
+.login{max-width:380px;margin:0 auto 30px;text-align:center;padding:26px 22px;border-top:5px solid var(--yellow)}
+.login::before{display:none}
 .login h2{font-size:20px;margin-bottom:6px;padding-left:0}
-.login .sub{font
+.login .sub{font-size:13px;color:var(--muted);margin:0 0 16px}
+.login input{width:100%;margin:7px 0;border-radius:12px;padding:11px 12px}
+.login button{width:100%;margin-top:8px;padding:12px;font-size:15px;border-radius:12px;box-shadow:0 4px 10px rgba(27,42,107,.18)}
+#err{color:var(--red);font-weight:600;min-height:18px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:18px 12px 26px}
+</style>
+</head>
+<body>
+<header>
+  <img src="Logo.png" alt="লোগো" onerror="this.remove()">
+  <h1>ভাই-ব্রাদার্স সঞ্চয় তহবিল</h1>
+  <p>সঞ্চয় করি, ভবিষ্যৎ গড়ি • শুরু: সেপ্টেম্বর ২০২৬</p>
+</header>
+<main id="app">লোড হচ্ছে...</main>
+<footer>© ভাই-ব্রাদার্স সঞ্চয় তহবিল • ২০২৬</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAoCbrtDItF5LcHsDUCwhNz_3VdNvI08t4",
+  authDomain: "bhai-brothers-db18f.firebaseapp.com",
+  projectId: "bhai-brothers-db18f",
+  storageBucket: "bhai-brothers-db18f.firebasestorage.app",
+  messagingSenderId: "471735153993",
+  appId: "1:471735153993:web:333c06e4841ffe04809698"
+};
+const TREASURER_EMAIL = "hridoykhan242426@gmail.com";
+const TREASURER_UID = "8D46y31h0hXA9Ug7bLzXSaBhajg1";
+
+const CONFIG = {
+  year: 2026,
+  startMonth: 8,
+  capitalMonth: 7,
+  monthlyAmount: 1000,
+  members: [
+    "মোঃ রিদয় শেখ (কোষাধ্যক্ষ)",
+    "মোঃ রাহুল তালুকদার",
+    "মোঃ ভাস্কর তালুকদার",
+    "মোঃ রাজিব ইসলাম",
+    "মোঃ অমিও তালুকদার"
+  ],
+  months: ["জানু","ফেব্রু","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টে","অক্টো","নভে","ডিসে"],
+  categories: ["গরু ক্রয়","ছাগল ক্রয়","গরুর খাবার","ছাগলের খাবার","যাতায়াত","অন্যান্য"],
+  pools: { cow: "গরু মূলধন", general: "মাসিক তহবিল" }
+};
+
+const SEED_CONTRIB = {
+  0: {7:20000, 8:1000,
