@@ -253,4 +253,126 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="card login">
         <h2>লগইন</h2>
         <p class="sub">সদস্যদের হিসাব দেখতে নিচের বাটনে চাপুন</p>
-        <input id="uid" type="text" value="bhai-
+        <input id="uid" type="text" value="bhai-brothers" readonly>
+        <input id="pw" type="password" placeholder="পাসওয়ার্ড">
+        <button onclick="loginTreasurer()">কোষাধ্যক্ষ হিসেবে লগইন</button>
+        <button class="green" onclick="setMemberMode()">সদস্য হিসেবে দেখুন</button>
+        <p class="note" id="err"></p>
+      </div>`;
+  }
+
+  function dashboard(){
+    const isT = mode === "treasurer";
+    const monthlyIn = sumContrib("monthly");
+    const capitalIn = sumContrib("capital");
+    const cowBal = capitalIn - sumPool("cow");
+    const genBal = monthlyIn - sumPool("general");
+    const totalBal = cowBal + genBal;
+    const thisMonthIn = curMonth >= 0 ? monthTotal(curMonth) : 0;
+    const exp = expectedMonths();
+
+    const cowCls = cowBal >= 0 ? "ok" : "due";
+    const genCls = genBal >= 0 ? "ok" : "due";
+    const cowLabel = cowBal >= 0 ? "গরু মূলধনে অবশিষ্ট" : "গরু মূলধনে ঘাটতি";
+    const genLabel = genBal >= 0 ? "মাসিক তহবিলে অবশিষ্ট" : "মাসিক তহবিলে ঘাটতি";
+
+    const rows = CONFIG.members.map((name, mi) => {
+      const cells = CONFIG.months.map((_, mo) => {
+        const c = state.contrib[`${mi}_${mo}`];
+        const v = c ? c.amount : "";
+        if(isT) return `<td><input class="cell" type="number" min="0" value="${v}" onchange="setCell(${mi},${mo},this.value)"></td>`;
+        if(!c) return `<td>-</td>`;
+        return `<td>${c.kind === "capital" ? `<span class="cap">মূলধন</span> ` : ""}${fmt(c.amount)}</td>`;
+      }).join("");
+      const monthly = memberMonthly(mi);
+      const due = exp * CONFIG.monthlyAmount - monthly;
+      const dueHtml = due > 0 ? `<span class="due-txt">${fmt(due)}</span>`
+                    : due < 0 ? `<span class="ok">অগ্রিম ${fmt(-due)}</span>`
+                    : `<span class="ok">পরিশোধিত</span>`;
+      return `<tr><td class="name">${esc(name)}</td>${cells}<td>${fmt(monthly)}</td><td>${dueHtml}</td></tr>`;
+    }).join("");
+
+    const footer = `<tr><th>মোট</th>${CONFIG.months.map((_, mo) => `<th>${fmt(monthTotal(mo))}</th>`).join("")}<th>${fmt(monthlyIn)}</th><th></th></tr>`;
+
+    const catRows = CONFIG.categories.map(c => {
+      const inv = state.entries.filter(e => e.category === c && e.type === "invest").reduce((s, e) => s + e.amount, 0);
+      const ex = state.entries.filter(e => e.category === c && e.type === "expense").reduce((s, e) => s + e.amount, 0);
+      return `<tr><td class="name">${esc(c)}</td><td>${fmt(inv)}</td><td>${fmt(ex)}</td></tr>`;
+    }).join("");
+
+    const sorted = [...state.entries].sort((a, b) => b.date.localeCompare(a.date));
+    const entryRows = sorted.map(e => `<tr>
+        <td>${esc(e.date)}</td>
+        <td>${CONFIG.pools[e.pool] || ""}</td>
+        <td>${e.type === "invest" ? "বিনিয়োগ" : "খরচ"}</td>
+        <td>${esc(e.category)}</td>
+        <td style="text-align:left;white-space:normal">${esc(e.desc)}</td>
+        <td>${fmt(e.amount)}</td>
+        ${isT ? `<td><button class="del" onclick="delEntry('${e.id}')">মুছুন</button></td>` : ""}
+      </tr>`).join("") || `<tr><td colspan="${isT ? 7 : 6}">এখনো কোনো হিসাব নেই</td></tr>`;
+
+    const form = isT ? `<div class="card"><h2>নতুন হিসাব যোগ করুন</h2>
+      <form class="grid" onsubmit="addEntry(event)">
+        <input type="date" name="date" required>
+        <select name="type"><option value="invest">বিনিয়োগ</option><option value="expense">খরচ</option></select>
+        <select name="pool"><option value="cow">গরু মূলধন</option><option value="general">মাসিক তহবিল</option></select>
+        <select name="category">${CONFIG.categories.map(c => `<option>${esc(c)}</option>`).join("")}</select>
+        <input type="number" name="amount" min="1" placeholder="টাকার পরিমাণ" required>
+        <input class="full" name="desc" placeholder="বিবরণ (যেমন: ১টি ছাগল, ২ বস্তা ভুসি)">
+        <button class="full green">যোগ করুন</button>
+      </form></div>` : "";
+
+    return `
+      <div class="topbar">
+        <span>${isT ? "কোষাধ্যক্ষ" : "সদস্য"} হিসেবে দেখছেন</span>
+        <button onclick="logout()">${isT ? "লগআউট" : "ফিরে যান"}</button>
+      </div>
+
+      <div class="cards">
+        <div class="card stat"><div class="label">মোট জমা</div><div class="val">${fmt(monthlyIn + capitalIn)}</div></div>
+        <div class="card stat"><div class="label">এই মাসে জমা</div><div class="val">${fmt(thisMonthIn)}</div></div>
+        <div class="card stat"><div class="label">গরু মূলধন (জমা)</div><div class="val">${fmt(capitalIn)}</div></div>
+        <div class="card stat"><div class="label">মাসিক চাঁদা (জমা)</div><div class="val">${fmt(monthlyIn)}</div></div>
+        <div class="card stat"><div class="label">মোট বিনিয়োগ</div><div class="val">${fmt(sumType("invest"))}</div></div>
+        <div class="card stat"><div class="label">মোট খরচ</div><div class="val">${fmt(sumType("expense"))}</div></div>
+        <div class="card stat ${cowCls}"><div class="label">${cowLabel}</div><div class="val">${fmt(Math.abs(cowBal))}</div></div>
+        <div class="card stat ${genCls}"><div class="label">${genLabel}</div><div class="val">${fmt(Math.abs(genBal))}</div></div>
+        <div class="card stat full bal"><div class="label">মোট বর্তমান ব্যালেন্স</div><div class="val">${totalBal < 0 ? "−" : ""}${fmt(Math.abs(totalBal))}</div></div>
+      </div>
+
+      <div class="card">
+        <h2>মাসিক চাঁদা (${CONFIG.year})</h2>
+        <div class="scroll"><table>
+          <tr><th>সদস্য</th>${CONFIG.months.map(m => `<th>${m}</th>`).join("")}<th>মাসিক মোট</th><th>বকেয়া</th></tr>
+          ${rows}
+          ${footer}
+        </table></div>
+        <p class="note">বকেয়া হিসাব হয় সেপ্টেম্বর থেকে চলতি মাস পর্যন্ত মাসিক চাঁদা ধরে। গরু মূলধন এতে যোগ হয় না।</p>
+        ${isT ? `<p class="note">ঘরে টাকা লিখে বাইরে ক্লিক করলে সেভ হবে। আগস্ট মাসে যা লিখবেন তা মূলধন হিসেবে গণ্য হবে।</p>` : ""}
+      </div>
+
+      <div class="card">
+        <h2>খাতভিত্তিক হিসাব</h2>
+        <div class="scroll"><table>
+          <tr><th>খাত</th><th>বিনিয়োগ</th><th>খরচ</th></tr>
+          ${catRows}
+        </table></div>
+      </div>
+
+      ${form}
+
+      <div class="card">
+        <h2>সকল হিসাবের তালিকা</h2>
+        <div class="scroll"><table>
+          <tr><th>তারিখ</th><th>তহবিল</th><th>ধরন</th><th>খাত</th><th>বিবরণ</th><th>পরিমাণ</th>${isT ? "<th></th>" : ""}</tr>
+          ${entryRows}
+        </table></div>
+      </div>`;
+  }
+
+  function render(){ $("app").innerHTML = mode ? dashboard() : loginView(); }
+  render();
+});
+</script>
+</body>
+</html>
