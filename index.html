@@ -187,9 +187,9 @@ auth.onAuthStateChanged(async u => {
 });
 async function loginTreasurer(){
   try{
-    await auth.signInWithEmailAndPassword($("uid").value.trim() || TREASURER_EMAIL, $("pw").value);
+    await auth.signInWithEmailAndPassword(TREASURER_EMAIL, $("pw").value);
   }catch(e){
-    $("err").textContent = "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।";
+    $("err").textContent = "পাসওয়ার্ড ভুল হয়েছে।";
   }
 }
 function setMemberMode(){ mode = "member"; render(); }
@@ -198,7 +198,7 @@ function logout(){ auth.signOut(); mode = null; render(); }
 function loginView(){
   return `<div class="card login">
     <h2>লগইন</h2>
-    <input id="uid" type="email" value="${TREASURER_EMAIL}" placeholder="কোষাধ্যক্ষের ইমেইল">
+    <input id="uid" type="text" value="bhai-brothers" readonly placeholder="ইউজার আইডি">
     <input id="pw" type="password" placeholder="পাসওয়ার্ড">
     <button onclick="loginTreasurer()">কোষাধ্যক্ষ হিসেবে লগইন</button>
     <button class="green" onclick="setMemberMode()">সদস্য হিসেবে দেখুন</button>
