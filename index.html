@@ -82,7 +82,6 @@ form.grid .full{grid-column:span 2}
 #err{color:var(--red);font-weight:600;min-height:18px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px 12px 24px}
 
-/* প্রিন্ট/PDF: রঙ ও নকশা রেখে, শুধু অপ্রয়োজনীয় বাটন বাদ */
 .print-head{display:none}
 @media print{
   @page{size:A4;margin:12mm}
@@ -309,7 +308,6 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   }, e => console.log(e));
 
-  // ---- স্বয়ংক্রিয় লগআউট (১০ মিনিট নিষ্ক্রিয়তায়) ----
   let idleTimer = null;
   function resetIdle(){
     if(!auth.currentUser) return;
@@ -509,7 +507,6 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
 
       <div class="noprint">${form}</div>
-      <div class="noprint">${toolsCard}</div>
 
       <div class="card">
         <h2>সকল হিসাবের তালিকা (${selYear})</h2>
@@ -517,7 +514,9 @@ document.addEventListener("DOMContentLoaded", () => {
           <tr><th>তারিখ</th><th>তহবিল</th><th>ধরন</th><th>খাত</th><th>বিবরণ</th><th>পরিমাণ</th>${isT ? `<th class="noprint"></th>` : ""}</tr>
           ${entryRows}
         </table></div>
-      </div>`;
+      </div>
+
+      <div class="noprint">${toolsCard}</div>`;
   }
 
   function render(){ $("app").innerHTML = mode ? dashboard() : loginView(); }
