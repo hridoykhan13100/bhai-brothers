@@ -69,7 +69,6 @@ form.grid .full{grid-column:span 2}
 .note{font-size:12px;color:var(--muted);margin:10px 0 0}
 .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:14px;font-weight:600;color:var(--navy)}
 .topbar button{padding:7px 14px}
-.warn{background:#fff7e0;border:1px solid #f0d58a;color:#6b4e00;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px}
 
 .intro{max-width:620px;margin:0 auto 18px;text-align:center;color:var(--muted);font-size:14px;padding:0 6px}
 .intro .badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
@@ -83,19 +82,29 @@ form.grid .full{grid-column:span 2}
 #err{color:var(--red);font-weight:600;min-height:18px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px 12px 24px}
 
+/* প্রিন্ট/PDF: রঙ ও নকশা রেখে, শুধু অপ্রয়োজনীয় বাটন বাদ */
+.print-head{display:none}
 @media print{
-  body{background:#fff}
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .noprint{display:none!important}
-  header{background:#fff!important;color:#1d2433;padding:12px 0}
-  header .hbg,header::before,header::after{display:none}
-  header img{height:70px;width:70px;box-shadow:none}
-  header h1{text-shadow:none;color:#1b2a6b}
-  header p{text-shadow:none;color:#444}
-  main{margin:0;max-width:100%}
-  .card{box-shadow:none;break-inside:avoid}
-  .stat.bal{background:#fff;color:#1d2433}
-  .stat.bal .val{color:#1b2a6b}
-  .stat.bal .label{color:#555}
+  .print-head{display:block;text-align:center;margin-bottom:10px}
+  header{background:var(--navy)!important;color:#fff!important;padding:18px 12px 30px;border-radius:12px;margin:0 0 10px}
+  header .hbg{display:block;background-image:url("cover.jpg")}
+  header::before{background:linear-gradient(180deg,rgba(27,42,107,.7),rgba(27,42,107,.85))!important}
+  header::after{display:none}
+  header img{height:64px;width:64px;box-shadow:none}
+  header h1{font-size:19px;text-shadow:none}
+  header p{text-shadow:none;color:var(--yellow)!important}
+  main{margin:0;max-width:100%;padding:0}
+  .card{box-shadow:none;break-inside:avoid;margin-bottom:10px;padding:12px}
+  .card::before{content:none}
+  .stat{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stat.bal{background:var(--navy)!important;color:#fff!important}
+  .stat.bal .label,.stat.bal .val{color:#fff!important}
+  th{background:var(--navy)!important;color:#fff!important}
+  table{font-size:11px}
+  td,th{padding:5px 4px}
   footer{display:none}
 }
 </style>
@@ -126,7 +135,7 @@ const FIREBASE_CONFIG = {
 };
 const TREASURER_EMAIL = "hridoykhan242426@gmail.com";
 const TREASURER_UID = "8D46y31h0hXA9Ug7bLzXSaBhajg1";
-const IDLE_MINUTES = 30;
+const IDLE_MINUTES = 10;
 
 const CONFIG = {
   year: 2026,
@@ -141,6 +150,7 @@ const CONFIG = {
     "মোঃ অমিও তালুকদার"
   ],
   months: ["জানু","ফেব্রু","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টে","অক্টো","নভে","ডিসে"],
+  monthsFull: ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"],
   categories: ["গরু ক্রয়","ছাগল ক্রয়","গরুর খাবার","ছাগলের খাবার","যাতায়াত","অন্যান্য"],
   pools: { cow: "গরু মূলধন", general: "মাসিক তহবিল" }
 };
@@ -178,8 +188,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const $ = id => document.getElementById(id);
   const fmt = n => "৳ " + Number(n || 0).toLocaleString("bn-BD");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const bnDate = d => d.toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
 
-  // 2026 এর পুরনো ডেটার ID আগের মতোই; নতুন বছরের ID আলাদা
   const docId = (y, mi, mo) => y === CONFIG.year ? `${mi}_${mo}` : `${y}_${mi}_${mo}`;
   const yOf = x => x.year || CONFIG.year;
   const startFor = y => y === CONFIG.year ? CONFIG.startMonth : 0;
@@ -237,7 +247,13 @@ document.addEventListener("DOMContentLoaded", () => {
     a.remove();
   };
 
-  // Restore: বর্তমান ডেটার ব্যাকআপ আগে নামবে, নিশ্চিত না করলে কিছু লেখা হবে না। মোছা হবে না, শুধু যোগ/বদল।
+  window.printReport = () => {
+    const oldTitle = document.title;
+    document.title = `মাসিক রিপোর্ট - ${CONFIG.monthsFull[CUR_MONTH]} ${bnDate(now).split(" ").pop()}`;
+    window.print();
+    setTimeout(() => { document.title = oldTitle; }, 1000);
+  };
+
   window.restoreData = async input => {
     const file = input.files && input.files[0];
     input.value = "";
@@ -293,7 +309,7 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   }, e => console.log(e));
 
-  // ---- স্বয়ংক্রিয় লগআউট (নিষ্ক্রিয়তায়) ----
+  // ---- স্বয়ংক্রিয় লগআউট (১০ মিনিট নিষ্ক্রিয়তায়) ----
   let idleTimer = null;
   function resetIdle(){
     if(!auth.currentUser) return;
@@ -368,7 +384,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const investY = sumOf(ye.filter(e => e.type === "invest"), e => e.amount);
     const expenseY = sumOf(ye.filter(e => e.type === "expense"), e => e.amount);
 
-    // ফান্ডের ব্যালেন্স সব বছরের হিসাবে
     const cowBal = kindSum(all, "capital") - poolSum("cow");
     const genBal = kindSum(all, "monthly") - poolSum("general");
     const totalBal = cowBal + genBal;
@@ -386,7 +401,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const cells = CONFIG.months.map((_, mo) => {
         const c = map[`${mi}_${mo}`];
         const v = c ? c.amount : "";
-        if(isT) return `<td><input class="cell" type="number" min="0" value="${v}" onchange="setCell(${mi},${mo},this.value)"></td>`;
+        if(isT) return `<td class="noprint"><input class="cell" type="number" min="0" value="${v}" onchange="setCell(${mi},${mo},this.value)"></td>`;
         if(!c) return `<td>-</td>`;
         return `<td>${c.kind === "capital" ? `<span class="cap">মূলধন</span> ` : ""}${fmt(c.amount)}</td>`;
       }).join("");
@@ -442,6 +457,11 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       </div>` : "";
 
+    const printHead = `<div class="print-head">
+        <h2 style="border:none;margin:0;color:var(--navy)">মাসিক রিপোর্ট • ${CONFIG.monthsFull[CUR_MONTH]} ${CUR}</h2>
+        <p class="note" style="margin:4px 0 0">তৈরির তারিখ: ${bnDate(now)} • হিসাবের বছর: ${selYear}</p>
+      </div>`;
+
     return `
       <div class="topbar noprint">
         <span>${isT ? "কোষাধ্যক্ষ" : "সদস্য"} হিসেবে দেখছেন</span>
@@ -449,8 +469,10 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
 
       <div class="actions noprint">
-        <button class="green" onclick="window.print()">মাসিক রিপোর্ট (PDF)</button>
+        ${isT ? `<button class="green" onclick="printReport()">মাসিক রিপোর্ট (PDF)</button>` : ""}
       </div>
+
+      ${printHead}
 
       <div class="cards">
         <div class="card stat"><div class="label">মোট জমা (${selYear})</div><div class="val">${fmt(monthlyY + capitalY)}</div></div>
