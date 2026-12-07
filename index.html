@@ -14,7 +14,6 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:"Noto Sans Bengali","Kalpurush","Nirmala UI",system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.6;background:var(--bg);min-height:100vh}
 
-/* হেডার: ছবি + নীল আবরণ */
 header{position:relative;text-align:center;color:#fff;padding:26px 16px 70px;background:var(--navy);overflow:hidden;isolation:isolate}
 header .hbg{position:absolute;inset:0;z-index:-2;background:url("cover.jpg") center center/100% auto no-repeat;background-color:var(--navy);filter:blur(1px)}
 header::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(27,42,107,.62) 0%,rgba(27,42,107,.78) 100%)}
@@ -25,7 +24,6 @@ header p{position:relative;margin:0;color:var(--yellow);font-size:13.5px;font-we
 
 main{padding:0 14px 14px;max-width:960px;margin:-26px auto 0;position:relative;z-index:2}
 
-/* কার্ড */
 .card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(20,30,60,.06);margin-bottom:14px;border:1px solid var(--line)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{border-left:4px solid var(--navy);padding:12px 14px}
@@ -41,8 +39,10 @@ main{padding:0 14px 14px;max-width:960px;margin:-26px auto 0;position:relative;z
 .stat.bal .val{color:#fff}
 
 h2{font-size:16px;color:var(--navy);margin:0 0 12px;font-weight:700;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.head-row h2{border:none;margin:0;padding:0}
+.yearsel{padding:6px 10px;border-radius:8px;border:1px solid #cdd5e3;background:#fff;color:var(--navy);font-weight:600}
 
-/* টেবিল */
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{background:#eef2fa;color:var(--navy);font-weight:700;padding:9px 6px;text-align:center;white-space:nowrap;border-bottom:2px solid var(--line)}
 td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center;white-space:nowrap}
@@ -56,9 +56,12 @@ button{background:var(--navy);color:#fff;border:none;cursor:pointer;font-weight:
 button:hover{background:var(--navy-d)}
 button.green{background:var(--green)}
 button.green:hover{background:var(--green-l)}
+button.gray{background:#4a5873}
 button.del{background:var(--red);padding:5px 10px;font-size:12px}
 form.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 form.grid .full{grid-column:span 2}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.actions button{padding:9px 14px}
 
 .due-txt{color:var(--red);font-weight:700}
 .ok{color:var(--green);font-weight:700}
@@ -66,6 +69,7 @@ form.grid .full{grid-column:span 2}
 .note{font-size:12px;color:var(--muted);margin:10px 0 0}
 .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:14px;font-weight:600;color:var(--navy)}
 .topbar button{padding:7px 14px}
+.warn{background:#fff7e0;border:1px solid #f0d58a;color:#6b4e00;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px}
 
 .intro{max-width:620px;margin:0 auto 18px;text-align:center;color:var(--muted);font-size:14px;padding:0 6px}
 .intro .badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
@@ -78,6 +82,22 @@ form.grid .full{grid-column:span 2}
 .login button{width:100%;margin-top:8px;padding:12px;font-size:15px}
 #err{color:var(--red);font-weight:600;min-height:18px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:16px 12px 24px}
+
+@media print{
+  body{background:#fff}
+  .noprint{display:none!important}
+  header{background:#fff!important;color:#1d2433;padding:12px 0}
+  header .hbg,header::before,header::after{display:none}
+  header img{height:70px;width:70px;box-shadow:none}
+  header h1{text-shadow:none;color:#1b2a6b}
+  header p{text-shadow:none;color:#444}
+  main{margin:0;max-width:100%}
+  .card{box-shadow:none;break-inside:avoid}
+  .stat.bal{background:#fff;color:#1d2433}
+  .stat.bal .val{color:#1b2a6b}
+  .stat.bal .label{color:#555}
+  footer{display:none}
+}
 </style>
 </head>
 <body>
@@ -106,6 +126,7 @@ const FIREBASE_CONFIG = {
 };
 const TREASURER_EMAIL = "hridoykhan242426@gmail.com";
 const TREASURER_UID = "8D46y31h0hXA9Ug7bLzXSaBhajg1";
+const IDLE_MINUTES = 30;
 
 const CONFIG = {
   year: 2026,
@@ -147,38 +168,55 @@ document.addEventListener("DOMContentLoaded", () => {
   const db = firebase.firestore();
   db.enablePersistence().catch(() => {});
 
+  const now = new Date();
+  const CUR = now.getFullYear();
+  const CUR_MONTH = now.getMonth();
+  let selYear = CUR;
   let mode = null;
   let state = { contrib: {}, entries: [] };
+
   const $ = id => document.getElementById(id);
   const fmt = n => "৳ " + Number(n || 0).toLocaleString("bn-BD");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const now = new Date();
-  const curMonth = now.getFullYear() === CONFIG.year ? now.getMonth() : (now.getFullYear() > CONFIG.year ? 11 : -1);
-  const expectedMonths = () => curMonth >= CONFIG.startMonth ? curMonth - CONFIG.startMonth + 1 : 0;
 
-  const contribList = () => Object.values(state.contrib);
-  const sumContrib = kind => contribList().filter(c => c.kind === kind).reduce((s, c) => s + c.amount, 0);
-  const memberMonthly = mi => contribList().filter(c => c.member === mi && c.kind === "monthly").reduce((s, c) => s + c.amount, 0);
-  const monthTotal = mo => contribList().filter(c => c.month === mo).reduce((s, c) => s + c.amount, 0);
-  const sumType = t => state.entries.filter(e => e.type === t).reduce((s, e) => s + e.amount, 0);
-  const sumPool = p => state.entries.filter(e => e.pool === p).reduce((s, e) => s + e.amount, 0);
+  // 2026 এর পুরনো ডেটার ID আগের মতোই; নতুন বছরের ID আলাদা
+  const docId = (y, mi, mo) => y === CONFIG.year ? `${mi}_${mo}` : `${y}_${mi}_${mo}`;
+  const yOf = x => x.year || CONFIG.year;
+  const startFor = y => y === CONFIG.year ? CONFIG.startMonth : 0;
+  const expectedFor = y => {
+    const last = y < CUR ? 11 : (y === CUR ? CUR_MONTH : -1);
+    const s = startFor(y);
+    return last >= s ? last - s + 1 : 0;
+  };
+  const yearList = () => { const l = []; for(let y = CONFIG.year; y <= CUR; y++) l.push(y); if(!l.includes(selYear)) l.push(selYear); return l; };
+
+  const allContrib = () => Object.values(state.contrib);
+  const yContrib = () => allContrib().filter(c => yOf(c) === selYear);
+  const yEntries = () => state.entries.filter(e => yOf(e) === selYear);
+  const sumOf = (arr, f) => arr.reduce((s, x) => s + (f(x) || 0), 0);
+  const kindSum = (arr, k) => sumOf(arr.filter(c => c.kind === k), c => c.amount);
+  const poolSum = p => sumOf(state.entries.filter(e => e.pool === p), e => e.amount);
 
   const run = p => p.catch(e => alert("সমস্যা হয়েছে: " + e.message));
 
+  window.setYear = y => { selYear = Number(y); render(); };
+
   window.setCell = (mi, mo, val) => {
-    const ref = db.collection("contrib").doc(`${mi}_${mo}`);
+    const y = selYear;
+    const ref = db.collection("contrib").doc(docId(y, mi, mo));
     const amount = Number(val) || 0;
     if(!amount) return run(ref.delete());
     return run(ref.set({
-      member: mi, month: mo, amount,
-      kind: mo === CONFIG.capitalMonth ? "capital" : "monthly"
+      member: Number(mi), month: Number(mo), amount, year: y,
+      kind: (y === CONFIG.year && mo === CONFIG.capitalMonth) ? "capital" : "monthly"
     }));
   };
   window.addEntry = ev => {
     ev.preventDefault();
     const f = ev.target.elements;
     run(db.collection("entries").add({
-      date: f.date.value, type: f.type.value, pool: f.pool.value,
+      date: f.date.value, year: parseInt(f.date.value.slice(0, 4), 10),
+      type: f.type.value, pool: f.pool.value,
       category: f.category.value, desc: f.desc.value.trim(),
       amount: Number(f.amount.value)
     }));
@@ -186,6 +224,44 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   window.delEntry = id => {
     if(confirm("এই হিসাবটি মুছে ফেলতে চান?")) run(db.collection("entries").doc(id).delete());
+  };
+
+  window.exportData = () => {
+    const data = { app: "bhai-brothers", exportedAt: new Date().toISOString(), contrib: state.contrib, entries: state.entries };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `bhai-brothers-backup-${CUR}-${String(CUR_MONTH+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  // Restore: বর্তমান ডেটার ব্যাকআপ আগে নামবে, নিশ্চিত না করলে কিছু লেখা হবে না। মোছা হবে না, শুধু যোগ/বদল।
+  window.restoreData = async input => {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if(!file) return;
+    let data;
+    try { data = JSON.parse(await file.text()); }
+    catch(e){ alert("ফাইলটি সঠিক নয়।"); return; }
+    if(!data || !data.contrib || !data.entries){ alert("এটি এই অ্যাপের ব্যাকআপ ফাইল নয়।"); return; }
+    const cCount = Object.keys(data.contrib).length, eCount = data.entries.length;
+    if(!confirm(`এই ফাইলে ${cCount}টি চাঁদার ঘর ও ${eCount}টি হিসাব আছে।\n\nআগে বর্তমান ডেটার একটি ব্যাকআপ নামানো হবে। তারপর ফাইলের ডেটা যোগ/বদল হবে। চালিয়ে যেতে চান?`)) return;
+    window.exportData();
+    if(!confirm("বর্তমান ব্যাকআপ নামানো হয়েছে কি? নিশ্চিত হয়ে OK দিন।")) return;
+    try{
+      const batch = db.batch();
+      Object.entries(data.contrib).forEach(([id, v]) => batch.set(db.collection("contrib").doc(id), v));
+      const existing = new Set(state.entries.map(e => e.id));
+      data.entries.forEach(e => {
+        const { id, ...rest } = e;
+        const ref = db.collection("entries").doc(id && !existing.has(id) ? id : undefined);
+        batch.set(ref, rest);
+      });
+      await batch.commit();
+      alert("ডেটা পুনরুদ্ধার সম্পন্ন হয়েছে।");
+    }catch(e){ alert("পুনরুদ্ধার ব্যর্থ: " + e.message); }
   };
 
   async function seedIfNeeded(){
@@ -197,12 +273,12 @@ document.addEventListener("DOMContentLoaded", () => {
       for(const mo in SEED_CONTRIB[mi]){
         const amount = SEED_CONTRIB[mi][mo];
         batch.set(db.collection("contrib").doc(`${mi}_${mo}`), {
-          member: Number(mi), month: Number(mo), amount,
+          member: Number(mi), month: Number(mo), amount, year: CONFIG.year,
           kind: Number(mo) === CONFIG.capitalMonth ? "capital" : "monthly"
         });
       }
     }
-    SEED_ENTRIES.forEach(e => batch.set(db.collection("entries").doc(), e));
+    SEED_ENTRIES.forEach(e => batch.set(db.collection("entries").doc(), { ...e, year: CONFIG.year }));
     batch.set(meta, { done: true, at: Date.now() });
     await batch.commit();
   }
@@ -217,15 +293,33 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   }, e => console.log(e));
 
+  // ---- স্বয়ংক্রিয় লগআউট (নিষ্ক্রিয়তায়) ----
+  let idleTimer = null;
+  function resetIdle(){
+    if(!auth.currentUser) return;
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if(auth.currentUser){
+        alert("নিষ্ক্রিয় থাকায় নিরাপত্তার জন্য স্বয়ংক্রিয়ভাবে লগআউট হয়েছে।");
+        auth.signOut();
+      }
+    }, IDLE_MINUTES * 60 * 1000);
+  }
+  ["click","keydown","touchstart","scroll"].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
+
+  auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
+
   auth.onAuthStateChanged(async u => {
     if(u && u.uid === TREASURER_UID){
       mode = "treasurer";
+      resetIdle();
       try { await seedIfNeeded(); } catch(e){ console.log(e); }
     } else if(u){
       await auth.signOut();
       mode = null;
-    } else if(mode === "treasurer"){
+    } else {
       mode = null;
+      clearTimeout(idleTimer);
     }
     render();
   });
@@ -263,44 +357,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function dashboard(){
     const isT = mode === "treasurer";
-    const monthlyIn = sumContrib("monthly");
-    const capitalIn = sumContrib("capital");
-    const cowBal = capitalIn - sumPool("cow");
-    const genBal = monthlyIn - sumPool("general");
+    const yc = yContrib();
+    const ye = yEntries();
+    const all = allContrib();
+    const exp = expectedFor(selYear);
+
+    const monthlyY = kindSum(yc, "monthly");
+    const capitalY = kindSum(yc, "capital");
+    const thisMonthIn = (selYear === CUR && CUR_MONTH >= 0) ? sumOf(yc.filter(c => c.month === CUR_MONTH), c => c.amount) : 0;
+    const investY = sumOf(ye.filter(e => e.type === "invest"), e => e.amount);
+    const expenseY = sumOf(ye.filter(e => e.type === "expense"), e => e.amount);
+
+    // ফান্ডের ব্যালেন্স সব বছরের হিসাবে
+    const cowBal = kindSum(all, "capital") - poolSum("cow");
+    const genBal = kindSum(all, "monthly") - poolSum("general");
     const totalBal = cowBal + genBal;
-    const thisMonthIn = curMonth >= 0 ? monthTotal(curMonth) : 0;
-    const exp = expectedMonths();
 
     const cowCls = cowBal >= 0 ? "ok" : "due";
     const genCls = genBal >= 0 ? "ok" : "due";
     const cowLabel = cowBal >= 0 ? "গরু মূলধনে অবশিষ্ট" : "গরু মূলধনে ঘাটতি";
     const genLabel = genBal >= 0 ? "মাসিক তহবিলে অবশিষ্ট" : "মাসিক তহবিলে ঘাটতি";
 
+    const map = {};
+    yc.forEach(c => map[`${c.member}_${c.month}`] = c);
+    const monthTotal = mo => sumOf(yc.filter(c => c.month === mo), c => c.amount);
+
     const rows = CONFIG.members.map((name, mi) => {
       const cells = CONFIG.months.map((_, mo) => {
-        const c = state.contrib[`${mi}_${mo}`];
+        const c = map[`${mi}_${mo}`];
         const v = c ? c.amount : "";
         if(isT) return `<td><input class="cell" type="number" min="0" value="${v}" onchange="setCell(${mi},${mo},this.value)"></td>`;
         if(!c) return `<td>-</td>`;
         return `<td>${c.kind === "capital" ? `<span class="cap">মূলধন</span> ` : ""}${fmt(c.amount)}</td>`;
       }).join("");
-      const monthly = memberMonthly(mi);
-      const due = exp * CONFIG.monthlyAmount - monthly;
+      const memberMonthly = sumOf(yc.filter(c => c.member === mi && c.kind === "monthly"), c => c.amount);
+      const due = exp * CONFIG.monthlyAmount - memberMonthly;
       const dueHtml = due > 0 ? `<span class="due-txt">${fmt(due)}</span>`
                     : due < 0 ? `<span class="ok">অগ্রিম ${fmt(-due)}</span>`
                     : `<span class="ok">পরিশোধিত</span>`;
-      return `<tr><td class="name">${esc(name)}</td>${cells}<td>${fmt(monthly)}</td><td>${dueHtml}</td></tr>`;
+      return `<tr><td class="name">${esc(name)}</td>${cells}<td>${fmt(memberMonthly)}</td><td>${dueHtml}</td></tr>`;
     }).join("");
 
-    const footer = `<tr><th>মোট</th>${CONFIG.months.map((_, mo) => `<th>${fmt(monthTotal(mo))}</th>`).join("")}<th>${fmt(monthlyIn)}</th><th></th></tr>`;
+    const footer = `<tr><th>মোট</th>${CONFIG.months.map((_, mo) => `<th>${fmt(monthTotal(mo))}</th>`).join("")}<th>${fmt(monthlyY + capitalY)}</th><th></th></tr>`;
 
     const catRows = CONFIG.categories.map(c => {
-      const inv = state.entries.filter(e => e.category === c && e.type === "invest").reduce((s, e) => s + e.amount, 0);
-      const ex = state.entries.filter(e => e.category === c && e.type === "expense").reduce((s, e) => s + e.amount, 0);
+      const inv = sumOf(ye.filter(e => e.category === c && e.type === "invest"), e => e.amount);
+      const ex = sumOf(ye.filter(e => e.category === c && e.type === "expense"), e => e.amount);
       return `<tr><td class="name">${esc(c)}</td><td>${fmt(inv)}</td><td>${fmt(ex)}</td></tr>`;
     }).join("");
 
-    const sorted = [...state.entries].sort((a, b) => b.date.localeCompare(a.date));
+    const sorted = [...ye].sort((a, b) => b.date.localeCompare(a.date));
     const entryRows = sorted.map(e => `<tr>
         <td>${esc(e.date)}</td>
         <td>${CONFIG.pools[e.pool] || ""}</td>
@@ -308,10 +414,12 @@ document.addEventListener("DOMContentLoaded", () => {
         <td>${esc(e.category)}</td>
         <td style="text-align:left;white-space:normal">${esc(e.desc)}</td>
         <td>${fmt(e.amount)}</td>
-        ${isT ? `<td><button class="del" onclick="delEntry('${e.id}')">মুছুন</button></td>` : ""}
-      </tr>`).join("") || `<tr><td colspan="${isT ? 7 : 6}">এখনো কোনো হিসাব নেই</td></tr>`;
+        ${isT ? `<td class="noprint"><button class="del" onclick="delEntry('${e.id}')">মুছুন</button></td>` : ""}
+      </tr>`).join("") || `<tr><td colspan="${isT ? 7 : 6}">এই বছরে এখনো কোনো হিসাব নেই</td></tr>`;
 
-    const form = isT ? `<div class="card"><h2>নতুন হিসাব যোগ করুন</h2>
+    const yearOpts = yearList().map(y => `<option value="${y}" ${y === selYear ? "selected" : ""}>${y}</option>`).join("");
+
+    const form = isT ? `<div class="card noprint"><h2>নতুন হিসাব যোগ করুন</h2>
       <form class="grid" onsubmit="addEntry(event)">
         <input type="date" name="date" required>
         <select name="type"><option value="invest">বিনিয়োগ</option><option value="expense">খরচ</option></select>
@@ -322,49 +430,69 @@ document.addEventListener("DOMContentLoaded", () => {
         <button class="full green">যোগ করুন</button>
       </form></div>` : "";
 
+    const toolsCard = isT ? `<div class="card noprint">
+        <h2>ব্যাকআপ ও পুনরুদ্ধার</h2>
+        <p class="note">ব্যাকআপ ফাইল নিয়মিত নামিয়ে নিরাপদ জায়গায় রাখুন। পুনরুদ্ধারের আগে বর্তমান ডেটার ব্যাকআপ নিজে থেকে নামবে।</p>
+        <div class="actions" style="margin-top:10px">
+          <button class="gray" onclick="exportData()">ডেটা ব্যাকআপ (JSON)</button>
+          <label class="gray" style="display:inline-block;padding:9px 14px;border-radius:8px;color:#fff;font-weight:600;cursor:pointer;background:#4a5873">
+            পুনরুদ্ধার (Restore)
+            <input type="file" accept=".json,application/json" onchange="restoreData(this)" style="display:none">
+          </label>
+        </div>
+      </div>` : "";
+
     return `
-      <div class="topbar">
+      <div class="topbar noprint">
         <span>${isT ? "কোষাধ্যক্ষ" : "সদস্য"} হিসেবে দেখছেন</span>
         <button onclick="logout()">${isT ? "লগআউট" : "ফিরে যান"}</button>
       </div>
 
+      <div class="actions noprint">
+        <button class="green" onclick="window.print()">মাসিক রিপোর্ট (PDF)</button>
+      </div>
+
       <div class="cards">
-        <div class="card stat"><div class="label">মোট জমা</div><div class="val">${fmt(monthlyIn + capitalIn)}</div></div>
+        <div class="card stat"><div class="label">মোট জমা (${selYear})</div><div class="val">${fmt(monthlyY + capitalY)}</div></div>
         <div class="card stat"><div class="label">এই মাসে জমা</div><div class="val">${fmt(thisMonthIn)}</div></div>
-        <div class="card stat"><div class="label">গরু মূলধন (জমা)</div><div class="val">${fmt(capitalIn)}</div></div>
-        <div class="card stat"><div class="label">মাসিক চাঁদা (জমা)</div><div class="val">${fmt(monthlyIn)}</div></div>
-        <div class="card stat"><div class="label">মোট বিনিয়োগ</div><div class="val">${fmt(sumType("invest"))}</div></div>
-        <div class="card stat"><div class="label">মোট খরচ</div><div class="val">${fmt(sumType("expense"))}</div></div>
+        <div class="card stat"><div class="label">গরু মূলধন (জমা, ${selYear})</div><div class="val">${fmt(capitalY)}</div></div>
+        <div class="card stat"><div class="label">মাসিক চাঁদা (জমা, ${selYear})</div><div class="val">${fmt(monthlyY)}</div></div>
+        <div class="card stat"><div class="label">মোট বিনিয়োগ (${selYear})</div><div class="val">${fmt(investY)}</div></div>
+        <div class="card stat"><div class="label">মোট খরচ (${selYear})</div><div class="val">${fmt(expenseY)}</div></div>
         <div class="card stat ${cowCls}"><div class="label">${cowLabel}</div><div class="val">${fmt(Math.abs(cowBal))}</div></div>
         <div class="card stat ${genCls}"><div class="label">${genLabel}</div><div class="val">${fmt(Math.abs(genBal))}</div></div>
         <div class="card stat full bal"><div class="label">মোট বর্তমান ব্যালেন্স</div><div class="val">${totalBal < 0 ? "−" : ""}${fmt(Math.abs(totalBal))}</div></div>
       </div>
 
       <div class="card">
-        <h2>মাসিক চাঁদা (${CONFIG.year})</h2>
+        <div class="head-row">
+          <h2>মাসিক চাঁদা (${selYear})</h2>
+          <select class="yearsel noprint" onchange="setYear(this.value)">${yearOpts}</select>
+        </div>
         <div class="scroll"><table>
           <tr><th>সদস্য</th>${CONFIG.months.map(m => `<th>${m}</th>`).join("")}<th>মাসিক মোট</th><th>বকেয়া</th></tr>
           ${rows}
           ${footer}
         </table></div>
         <p class="note">বকেয়া হিসাব হয় সেপ্টেম্বর থেকে চলতি মাস পর্যন্ত মাসিক চাঁদা ধরে। গরু মূলধন এতে যোগ হয় না।</p>
-        ${isT ? `<p class="note">ঘরে টাকা লিখে বাইরে ক্লিক করলে সেভ হবে। আগস্ট মাসে যা লিখবেন তা মূলধন হিসেবে গণ্য হবে।</p>` : ""}
+        ${isT ? `<p class="note noprint">ঘরে টাকা লিখে বাইরে ক্লিক করলে সেভ হবে।</p>` : ""}
       </div>
 
       <div class="card">
-        <h2>খাতভিত্তিক হিসাব</h2>
+        <h2>খাতভিত্তিক হিসাব (${selYear})</h2>
         <div class="scroll"><table>
           <tr><th>খাত</th><th>বিনিয়োগ</th><th>খরচ</th></tr>
           ${catRows}
         </table></div>
       </div>
 
-      ${form}
+      <div class="noprint">${form}</div>
+      <div class="noprint">${toolsCard}</div>
 
       <div class="card">
-        <h2>সকল হিসাবের তালিকা</h2>
+        <h2>সকল হিসাবের তালিকা (${selYear})</h2>
         <div class="scroll"><table>
-          <tr><th>তারিখ</th><th>তহবিল</th><th>ধরন</th><th>খাত</th><th>বিবরণ</th><th>পরিমাণ</th>${isT ? "<th></th>" : ""}</tr>
+          <tr><th>তারিখ</th><th>তহবিল</th><th>ধরন</th><th>খাত</th><th>বিবরণ</th><th>পরিমাণ</th>${isT ? `<th class="noprint"></th>` : ""}</tr>
           ${entryRows}
         </table></div>
       </div>`;
